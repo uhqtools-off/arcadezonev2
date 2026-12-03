@@ -6,6 +6,7 @@
 <title>Arcade Zone</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/socket.io/socket.io.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -109,10 +110,10 @@ canvas{display:block}
 #boxing-canvas{border-radius:0;display:block}
 
 /* ========= MORPION ========= */
-#morpion-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5rem}
+#morpion-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.25rem;width:100%;min-height:100%;padding:80px 16px 24px;z-index:5;overflow:auto;background:radial-gradient(circle at center,rgba(124,58,237,.12),transparent 65%)}
 .morp-status{font-size:1.1rem;color:var(--muted);font-weight:600;letter-spacing:1px}
-.morp-board{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.morp-cell{width:120px;height:120px;background:var(--bg2);border:2px solid var(--border);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:3.5rem;cursor:pointer;transition:.2s;user-select:none}
+.morp-board{display:grid;grid-template-columns:repeat(3,minmax(82px,120px));gap:8px;width:min(92vw,376px);aspect-ratio:1;flex:none}
+.morp-cell{width:100%;height:auto;aspect-ratio:1;background:var(--bg2);border:2px solid var(--border);border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:3.5rem;cursor:pointer;transition:.2s;user-select:none}
 .morp-cell:hover:not(.played){background:var(--bg3);border-color:var(--accent2)}
 .morp-cell.played{cursor:default}
 .morp-cell.x{color:#ef4444}
@@ -133,6 +134,11 @@ canvas{display:block}
 .ctrl-keys{display:flex;gap:.4rem;justify-content:center;flex-wrap:wrap}
 .key{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:.25rem .5rem;font-size:.7rem;font-weight:600;color:var(--text);min-width:28px;text-align:center}
 
+#owner-panel{position:fixed;inset:0;z-index:5000;background:rgba(5,5,12,.96);display:none;overflow:auto;padding:28px;color:var(--text)}
+#owner-panel.open{display:block}.owner-box{max-width:1000px;margin:0 auto;background:var(--bg2);border:1px solid var(--border);border-radius:18px;padding:22px}.owner-row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.owner-box input,.owner-box textarea,.owner-box select{background:#090912;color:white;border:1px solid var(--border);border-radius:8px;padding:10px;min-width:0;flex:1}.owner-box textarea{width:100%;min-height:180px;font-family:Consolas,monospace}.owner-game{border:1px solid var(--border);border-radius:12px;padding:12px;margin:8px 0}.owner-actions{display:flex;gap:8px;flex-wrap:wrap}.owner-btn{background:var(--bg3);border:1px solid var(--border);color:white;padding:8px 12px;border-radius:8px;cursor:pointer}
+#chess-wrap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:75px 12px 20px;overflow:auto}
+.chess-board{display:grid;grid-template-columns:repeat(8,min(10.5vw,64px));grid-template-rows:repeat(8,min(10.5vw,64px));border:5px solid #6b4b2d;border-radius:6px;box-shadow:0 12px 40px #0008}
+.chess-square{display:flex;align-items:center;justify-content:center;font-size:clamp(24px,6vw,48px);cursor:pointer;user-select:none}.chess-light{background:#eadcc4}.chess-dark{background:#876348}.chess-selected{outline:4px solid #a855f7;outline-offset:-4px}.chess-info{color:var(--muted);text-align:center}
 /* Stars background */
 @keyframes twinkle{0%,100%{opacity:.3}50%{opacity:1}}
 .star{position:absolute;border-radius:50%;background:#fff;animation:twinkle linear infinite}
@@ -150,7 +156,7 @@ canvas{display:block}
 <div class="screen active" id="landing">
   <div class="landing-inner">
     <div class="logo">ARCADE ZONE</div>
-    <div class="logo-sub">3 jeux · 2 joueurs · 0 ennui</div>
+    <div class="logo-sub">made by Khalis</div>
     <div class="pseudo-wrap">
       <div class="pseudo-label">Ton pseudo</div>
       <input class="pseudo-input" id="pseudo-input" type="text" placeholder="Entre ton pseudo..." maxlength="16" autocomplete="off">
@@ -164,18 +170,16 @@ canvas{display:block}
         <div class="card-desc">Combat à deux sur le même clavier : déplacements, coups, blocages et KO.</div>
         <button class="card-btn">Jouer</button>
       </div>
-      <div class="game-card" onclick="selectGame('slide')">
-        <span class="card-icon">🏄</span>
-        <div class="card-tag tag-3d">3D</div>
-        <div class="card-title">Toboggan Aquatique</div>
-        <div class="card-desc">Une course aquatique en 3D à deux joueurs : virages, sauts et boosts jusqu'au bassin.</div>
-        <button class="card-btn">Jouer</button>
-      </div>
       <div class="game-card" onclick="selectGame('morpion')">
         <span class="card-icon">⭕</span>
         <div class="card-tag tag-2d">2D</div>
         <div class="card-title">Morpion</div>
         <div class="card-desc">Le classique. Croix ou rond assigné aléatoirement. Gagne 3 d'affilée pour l'emporter.</div>
+        <button class="card-btn">Jouer</button>
+      </div>
+      <div class="game-card" onclick="selectGame('chess')">
+        <span class="card-icon">♟️</span><div class="card-tag tag-2d">STRATÉGIE</div>
+        <div class="card-title">Échecs</div><div class="card-desc">Un duel de stratégie. Déplace tes pièces et mets le roi adverse échec et mat.</div>
         <button class="card-btn">Jouer</button>
       </div>
     </div>
@@ -217,6 +221,7 @@ canvas{display:block}
   </div>
 </div>
 
+<div id="owner-panel"><div class="owner-box"><div class="owner-row" style="justify-content:space-between;align-items:center"><h2>⚙️ Administration Arcade Zone</h2><button class="owner-btn" onclick="closeOwnerPanel()">Fermer ✕</button></div><p style="color:var(--muted)">Gère les jeux, leur maintenance et leur code personnalisé.</p><div id="owner-games"></div><hr style="border-color:var(--border);margin:18px 0"><h3>➕ Ajouter un jeu</h3><div class="owner-row"><input id="new-game-id" placeholder="Identifiant (ex: mon-jeu)"><input id="new-game-title" placeholder="Nom du jeu"><input id="new-game-icon" placeholder="Emoji" value="🎮"></div><div class="owner-row"><input id="new-game-desc" placeholder="Description"></div><textarea id="new-game-code" placeholder="Colle ici le code HTML de ton jeu..."></textarea><div class="owner-row"><button class="btn-primary" onclick="addCustomGame()">Ajouter le jeu</button></div><div id="owner-message" class="error-msg"></div></div></div>
 <script>
 // ===================== STATE =====================
 let currentGame = null;
@@ -230,6 +235,7 @@ let myIndex = 0;
 let roomStarted = false;
 let onlineMorpionBoard = Array(9).fill(null);
 let onlineMorpionTurn = 0;
+let onlineMorpionFirstTurn = 0;
 let onlineMorpionScores = [0,0];
 
 function connectSocket(){
@@ -250,23 +256,26 @@ function connectSocket(){
     });
     socket.on('room-joined',data=>{
       currentGame=data.game; document.getElementById('lobby-game-title').textContent=data.game;
-      onlineMode=true; myIndex=1; roomStarted=true;
+      onlineMode=true; myIndex=1; roomStarted=true; onlineMorpionFirstTurn=data.firstTurn||0;
       player1.name=data.players[0]; player2.name=data.players[1];
       beginOnlineGame();
     });
     socket.on('player-joined',data=>{
       currentGame=data.game;
       player1.name=data.players[0]; player2.name=data.players[1];
-      myIndex=0; roomStarted=true;
+      myIndex=0; roomStarted=true; onlineMorpionFirstTurn=data.firstTurn||0;
       beginOnlineGame();
     });
     socket.on('room-error',msg=>alert(msg));
+    socket.on('boxing-input',data=>{if(window._boxingRemoteInput)window._boxingRemoteInput(data);});
+    socket.on('boxing-punch',data=>{if(window._boxingRemotePunch)window._boxingRemotePunch(data);});
+    socket.on('chess-state',data=>{if(window._chessRemoteState)window._chessRemoteState(data);});
     socket.on('morpion-update',data=>{
-      onlineMorpionBoard=data.board; onlineMorpionTurn=data.turn; onlineMorpionScores=data.scores;
+      onlineMorpionBoard=data.board; onlineMorpionTurn=data.turn; onlineMorpionScores=data.scores; onlineMorpionFirstTurn=data.firstTurn||0;
       renderOnlineMorpion();
     });
     socket.on('morpion-result',data=>{
-      onlineMorpionBoard=data.board; onlineMorpionScores=data.scores;
+      onlineMorpionBoard=data.board; onlineMorpionScores=data.scores; onlineMorpionFirstTurn=data.firstTurn||0;
       renderOnlineMorpion(data.message);
     });
   }
@@ -312,15 +321,17 @@ function getPseudo(){
   return v;
 }
 
+function onlineGameId(game){return ['boxing','morpion','chess'].includes(game);}
 async function selectGame(game){
   const pseudo=getPseudo(); if(!pseudo) return;
   player1.name=pseudo; currentGame=game;
-  const titles={boxing:'🥊 Ring de Boxe',slide:'🏄 Toboggan Aquatique',morpion:'⭕ Morpion'};
-  document.getElementById('lobby-game-title').textContent=titles[game];
+  const titles={boxing:'🥊 Ring de Boxe',morpion:'⭕ Morpion',chess:'♟️ Échecs'};
+  document.getElementById('lobby-game-title').textContent=titles[game]||(gameRegistry.find(g=>g.id===game)?.title||game);
   document.getElementById('lobby-code').textContent='...';
+  document.querySelector('.lobby-inner > .btn-primary').style.display=onlineGameId(game)?'none':'block';
   document.getElementById('lobby-waiting').style.display='none';
-  const online=game==='morpion';
-  document.querySelector('.lobby-sub').textContent=online?'Partage le code avec ton adversaire pour jouer en ligne.':'Deux joueurs sur le même écran : lance la partie et partage le clavier.';
+  const online=onlineGameId(game);
+  document.querySelector('.lobby-sub').textContent='Partage le code avec ton adversaire pour jouer en ligne.';
   document.getElementById('lobby-code').style.display=online?'block':'none';
   document.getElementById('lobby-code').nextElementSibling.style.display=online?'block':'none';
   document.querySelector('.lobby-or').style.display=online?'block':'none';
@@ -348,7 +359,7 @@ async function joinGame(){
 
 function beginOnlineGame(){
   document.getElementById('lobby-waiting').style.display='none';
-  document.getElementById('game-header-title').textContent={boxing:'🥊 Boxe',slide:'🏄 Toboggan',morpion:'⭕ Morpion'}[currentGame]||'Jeu';
+  document.getElementById('game-header-title').textContent={boxing:'🥊 Boxe',morpion:'⭕ Morpion',chess:'♟️ Échecs'}[currentGame]||'Jeu';
   document.getElementById('game-header-players').textContent=player1.name+' vs '+player2.name;
   showScreen('game-screen'); loadGame(currentGame);
 }
@@ -356,7 +367,11 @@ function beginOnlineGame(){
 function goBack(){ stopGame(); showScreen('landing'); }
 function goToLobby(){ stopGame(); showScreen('lobby-screen'); }
 
-function stopGame(){
+function stopGame(leaveRoom=true){
+  const keepOnline=onlineMode&&!leaveRoom;
+  if(leaveRoom&&socket&&socket.connected&&onlineMode)socket.emit('leave-room');
+  onlineMode=keepOnline;
+  if(window._chessCleanup){window._chessCleanup();window._chessCleanup=null;}
   if(gameLoop){ cancelAnimationFrame(gameLoop); gameLoop=null; }
   const wrap = document.getElementById('game-canvas-wrap');
   wrap.innerHTML='';
@@ -367,9 +382,10 @@ function stopGame(){
 function loadGame(game){
   const wrap = document.getElementById('game-canvas-wrap');
   wrap.innerHTML='';
-  if(game==='boxing') initBoxing(wrap);
-  else if(game==='slide') initSlide(wrap);
+  if(customGameIds.has(game)) initCustomGame(wrap,game);
+  else if(game==='boxing') initBoxing(wrap);
   else if(game==='morpion') initMorpion(wrap);
+  else if(game==='chess') initChess(wrap);
 }
 
 // ===================== BOXING =====================
@@ -405,12 +421,15 @@ function initBoxing(wrap){
   let round=1, finished=false, roundPause=0, frame=0, raf=0, disposed=false;
   const onDown=e=>{
     const k=e.code; if(['Space','ArrowLeft','ArrowRight','Enter','ShiftRight'].includes(k)) e.preventDefault();
-    keys[k]=true;
-    if(k==='KeyF') punch(0);
-    if(k==='Enter') punch(1);
+    if(!onlineMode || (myIndex===0 && ['KeyQ','KeyD','KeyG','KeyF'].includes(k)) || (myIndex===1 && ['ArrowLeft','ArrowRight','ShiftRight','Enter'].includes(k)))keys[k]=true;
+    if(k==='KeyF' && (!onlineMode||myIndex===0)){punch(0);if(onlineMode)socket.emit('boxing-punch');}
+    if(k==='Enter' && (!onlineMode||myIndex===1)){punch(1);if(onlineMode)socket.emit('boxing-punch');}
+    if(onlineMode){const allowed=myIndex===0?['KeyQ','KeyD','KeyG']:['ArrowLeft','ArrowRight','ShiftRight'];if(allowed.includes(k))socket.emit('boxing-input',{code:k,down:true});}
   };
-  const onUp=e=>{keys[e.code]=false;};
+  const onUp=e=>{keys[e.code]=false;if(onlineMode){const allowed=myIndex===0?['KeyQ','KeyD','KeyG']:['ArrowLeft','ArrowRight','ShiftRight'];if(allowed.includes(e.code))socket.emit('boxing-input',{code:e.code,down:false});}};
   document.addEventListener('keydown',onDown); document.addEventListener('keyup',onUp);
+  window._boxingRemoteInput=data=>{if(data.player!==myIndex)keys[data.code]=data.down;};
+  window._boxingRemotePunch=data=>{if(data.player!==myIndex)punch(data.player);};
 
   function punch(i){
     if(finished||roundPause>0) return;
@@ -516,7 +535,7 @@ function initBoxing(wrap){
     document.getElementById('b-hp1').style.width=players[0].hp+'%';document.getElementById('b-hp2').style.width=players[1].hp+'%';
   }
   tick();
-  window._boxingCleanup=()=>{disposed=true;cancelAnimationFrame(raf);document.removeEventListener('keydown',onDown);document.removeEventListener('keyup',onUp);};
+  window._boxingCleanup=()=>{disposed=true;cancelAnimationFrame(raf);document.removeEventListener('keydown',onDown);document.removeEventListener('keyup',onUp);window._boxingRemoteInput=null;window._boxingRemotePunch=null;};
 }
 
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -528,22 +547,22 @@ function initMorpion(wrap){
     const div=document.createElement('div'); div.id='morpion-wrap'; wrap.appendChild(div);
     renderOnlineMorpion(); return;
   }
-  let board=Array(9).fill(null), scores=[0,0], cur=0;
+  let board=Array(9).fill(null), scores=[0,0], cur=0, starter=0;
   const rnd=Math.random()<.5; player1.symbol=rnd?'X':'O'; player2.symbol=rnd?'O':'X';
   const div=document.createElement('div'); div.id='morpion-wrap';
   div.innerHTML=`<div class="morp-scores"><div>${player1.name} <span>${player1.symbol}</span> — Score: <span id="mscore1">0</span></div><div>${player2.name} <span>${player2.symbol}</span> — Score: <span id="mscore2">0</span></div></div><div class="morp-status" id="morp-status">Tour de ${player1.name} (${player1.symbol})</div><div class="morp-board" id="morp-board"></div><div class="morp-info">Clic pour jouer · La grille se remet à zéro après chaque partie</div>`;
   wrap.appendChild(div);
   function render(){const b=document.getElementById('morp-board');b.innerHTML='';board.forEach((v,i)=>{const c=document.createElement('div');c.className='morp-cell'+(v?' played '+v.toLowerCase():'');c.textContent=v||'';if(!v)c.addEventListener('click',()=>play(i));b.appendChild(c);});}
   function play(i){if(board[i])return;const sym=cur===0?player1.symbol:player2.symbol;board[i]=sym;const winner=checkWin();if(winner){scores[cur]++;document.getElementById('mscore1').textContent=scores[0];document.getElementById('mscore2').textContent=scores[1];document.getElementById('morp-status').textContent=`🏆 ${cur===0?player1.name:player2.name} remporte cette manche !`;render();setTimeout(reset,1800);return;}if(board.every(c=>c)){document.getElementById('morp-status').textContent='Match nul !';render();setTimeout(reset,1500);return;}cur=1-cur;document.getElementById('morp-status').textContent=`Tour de ${cur===0?player1.name:player2.name}`;render();}
-  function reset(){board=Array(9).fill(null);cur=0;document.getElementById('morp-status').textContent=`Tour de ${player1.name} (${player1.symbol})`;render();}
+  function reset(){board=Array(9).fill(null);starter=1-starter;cur=starter;document.getElementById('morp-status').textContent=`Tour de ${cur===0?player1.name:player2.name}`;render();}
   function checkWin(){const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];return lines.some(([a,b,c])=>board[a]&&board[a]===board[b]&&board[b]===board[c]);}
   render();
 }
 
 function renderOnlineMorpion(message=''){
   const root=document.getElementById('morpion-wrap'); if(!root)return;
-  const symbols=['X','O'];
-  root.innerHTML=`<div class="morp-scores"><div>${player1.name} <span>X</span> — Score: <span>${onlineMorpionScores[0]}</span></div><div>${player2.name} <span>O</span> — Score: <span>${onlineMorpionScores[1]}</span></div></div><div class="morp-status">${message || ('Tour de '+(onlineMorpionTurn===0?player1.name:player2.name))}</div><div class="morp-board">${onlineMorpionBoard.map((v,i)=>`<div class="morp-cell${v?' played '+v.toLowerCase():''}" data-cell="${i}">${v||''}</div>`).join('')}</div><div class="morp-info">Partie en ligne · ${myIndex===0?'Tu es X':'Tu es O'}</div>`;
+  const sym0=onlineMorpionFirstTurn===0?'X':'O', sym1=onlineMorpionFirstTurn===1?'X':'O';
+  root.innerHTML=`<div class="morp-scores"><div>${escapeHtml(player1.name)} <span>${sym0}</span> — Score: <span>${onlineMorpionScores[0]}</span></div><div>${escapeHtml(player2.name)} <span>${sym1}</span> — Score: <span>${onlineMorpionScores[1]}</span></div></div><div class="morp-status">${message || ('Tour de '+(onlineMorpionTurn===0?player1.name:player2.name))}</div><div class="morp-board">${onlineMorpionBoard.map((v,i)=>`<div class="morp-cell${v?' played '+v.toLowerCase():''}" data-cell="${i}">${v||''}</div>`).join('')}</div><div class="morp-info">Partie en ligne · ${myIndex===onlineMorpionFirstTurn?'Tu es X':'Tu es O'} · Le premier joueur change à chaque manche</div>`;
   root.querySelectorAll('[data-cell]').forEach(cell=>cell.addEventListener('click',()=>{
     const index=Number(cell.dataset.cell);
     if(!onlineMode || onlineMorpionTurn!==myIndex || onlineMorpionBoard[index])return;
@@ -626,10 +645,65 @@ function showGameOver(msg, wrap){
 }
 
 function restartGame(){
-  stopGame();
+  stopGame(false);
   document.getElementById('game-canvas-wrap').innerHTML='';
   loadGame(currentGame);
 }
+
+// ===== ADMIN + CATALOGUE =====
+let gameRegistry=[]; const customGameIds=new Set(); const customGameCode={};
+function ownerName(){return document.getElementById('pseudo-input').value.trim();}
+function adminHeaders(){return {'Content-Type':'application/json','x-player-name':ownerName()};}
+async function refreshGames(){
+  try{const r=await fetch('/api/games');gameRegistry=await r.json();customGameIds.clear();gameRegistry.forEach(g=>{if(!g.builtin||g.hasCode)customGameIds.add(g.id);});
+    const grid=document.querySelector('.games-grid');if(!grid)return;grid.innerHTML='';
+    gameRegistry.forEach(g=>{const card=document.createElement('div');card.className='game-card';card.style.opacity=g.status==='maintenance'?'.65':'1';card.innerHTML=`<span class="card-icon">${escapeHtml(g.icon||'🎮')}</span><div class="card-tag tag-2d">${g.status==='maintenance'?'MAINTENANCE':(g.builtin?'ARCADE':'PERSONNALISÉ')}</div><div class="card-title">${escapeHtml(g.title)}</div><div class="card-desc">${escapeHtml(g.description||'')}</div><button class="card-btn" ${g.status==='maintenance'?'disabled':''}>${g.status==='maintenance'?'En maintenance':'Jouer'}</button>`;card.addEventListener('click',()=>{if(g.status==='maintenance'){alert('Ce jeu est actuellement en maintenance.');return;}currentGame=g.id;selectGame(g.id);});grid.appendChild(card);});
+  }catch(e){console.warn('Catalogue indisponible',e);}
+}
+function openOwnerPanel(){document.getElementById('owner-panel').classList.add('open');renderOwnerGames();}
+function closeOwnerPanel(){document.getElementById('owner-panel').classList.remove('open');}
+async function renderOwnerGames(){
+  if(!ownerName().toLowerCase().includes('owner63'))return;
+  const box=document.getElementById('owner-games');box.innerHTML='Chargement…';
+  try{const r=await fetch('/api/admin/list',{headers:adminHeaders()});const data=await r.json();if(!r.ok)throw Error(data.error||'Erreur');
+    box.innerHTML='';data.forEach(g=>{const item=document.createElement('div');item.className='owner-game';item.innerHTML=`<strong>${escapeHtml(g.icon||'🎮')} ${escapeHtml(g.title)}</strong> <small style="color:var(--muted)">(${escapeHtml(g.id)})</small><div class="owner-row"><input data-title value="${escapeHtml(g.title)}" placeholder="Nom"><input data-icon value="${escapeHtml(g.icon||'🎮')}" placeholder="Emoji"><select data-status><option value="active" ${g.status==='active'?'selected':''}>Actif</option><option value="maintenance" ${g.status==='maintenance'?'selected':''}>Maintenance</option></select></div><textarea data-code placeholder="Code HTML du jeu (si tu le renseignes, il remplacera le jeu intégré)">${g.code||''}</textarea><div class="owner-actions"><button class="owner-btn" data-save>Enregistrer / modifier</button><button class="owner-btn" data-delete>Supprimer</button></div>`;
+      item.querySelector('[data-save]').onclick=async()=>{const body={title:item.querySelector('[data-title]').value,icon:item.querySelector('[data-icon]').value,status:item.querySelector('[data-status]').value,code:item.querySelector('[data-code]').value};const x=await fetch('/api/admin/games/'+encodeURIComponent(g.id),{method:'PATCH',headers:adminHeaders(),body:JSON.stringify(body)});const j=await x.json();document.getElementById('owner-message').textContent=j.error||'Modifications enregistrées.';await refreshGames();};
+      item.querySelector('[data-delete]').onclick=async()=>{if(!confirm('Supprimer '+g.title+' ?'))return;const x=await fetch('/api/admin/games/'+encodeURIComponent(g.id),{method:'DELETE',headers:adminHeaders()});const j=await x.json();document.getElementById('owner-message').textContent=j.error||'Jeu supprimé.';renderOwnerGames();refreshGames();};box.appendChild(item);
+    });
+  }catch(e){box.textContent=e.message;}
+}
+async function addCustomGame(){
+  const body={id:document.getElementById('new-game-id').value,title:document.getElementById('new-game-title').value,icon:document.getElementById('new-game-icon').value,description:document.getElementById('new-game-desc').value,code:document.getElementById('new-game-code').value};
+  const r=await fetch('/api/admin/games',{method:'POST',headers:adminHeaders(),body:JSON.stringify(body)});const j=await r.json();document.getElementById('owner-message').textContent=j.error||'Jeu ajouté !';if(r.ok){['new-game-id','new-game-title','new-game-desc','new-game-code'].forEach(id=>document.getElementById(id).value='');await refreshGames();renderOwnerGames();}
+}
+async function initCustomGame(wrap,id){
+  let game=gameRegistry.find(g=>g.id===id);
+  try{const r=await fetch('/api/game/'+encodeURIComponent(id));game=await r.json();}catch{}
+  if(!game||!game.code){wrap.innerHTML='<div style="color:white;padding:2rem">Le code de ce jeu n’a pas encore été ajouté par le propriétaire.</div>';return;}
+  const frame=document.createElement('iframe');frame.title=game.title||'Jeu personnalisé';frame.sandbox='allow-scripts allow-forms';frame.style.cssText='width:100%;height:100%;border:0;background:#080811';frame.srcdoc=game.code;wrap.appendChild(frame);
+}
+document.getElementById('pseudo-input').addEventListener('input',()=>{if(ownerName().toLowerCase()==='owner63')openOwnerPanel();});
+refreshGames();
+
+// ===== CHESS =====
+function initChess(wrap){
+  if(typeof Chess==='undefined'){wrap.innerHTML='<p style="color:white;padding:2rem">Le moteur d’échecs n’a pas pu charger. Recharge la page.</p>';return;}
+  const chess=new Chess();let selected=null;wrap.style.position='relative';
+  const root=document.createElement('div');root.id='chess-wrap';wrap.appendChild(root);
+  const status=document.createElement('div');status.className='chess-info';status.id='chess-status';root.appendChild(status);
+  const board=document.createElement('div');board.className='chess-board';root.appendChild(board);
+  const hint=document.createElement('div');hint.className='chess-info';hint.textContent=onlineMode?'Blancs : joueur 1 · Noirs : joueur 2 · Clique une pièce puis sa destination':'Deux joueurs sur le même écran · Clique une pièce puis sa destination';root.appendChild(hint);
+  const glyph={wk:'♔',wq:'♕',wr:'♖',wb:'♗',wn:'♘',wp:'♙',bk:'♚',bq:'♛',br:'♜',bb:'♝',bn:'♞',bp:'♟'};
+  function render(){board.innerHTML='';const grid=chess.board();const rows=myIndex===1&&onlineMode?[...grid].reverse().map(r=>[...r].reverse()):grid;
+    rows.forEach((row,ri)=>row.forEach((piece,ci)=>{const sq=document.createElement('div');const actualR=myIndex===1&&onlineMode?7-ri:ri,actualC=myIndex===1&&onlineMode?7-ci:ci;sq.className='chess-square '+((actualR+actualC)%2?'chess-dark':'chess-light')+(selected===String.fromCharCode(97+actualC)+(8-actualR)?' chess-selected':'');sq.textContent=piece?glyph[piece.color+piece.type]:'';sq.dataset.square=String.fromCharCode(97+actualC)+(8-actualR);sq.onclick=()=>tap(sq.dataset.square);board.appendChild(sq);}));
+    const turn=chess.turn()==='w'?player1.name:player2.name;status.textContent=chess.in_checkmate()?'Échec et mat ! '+(chess.turn()==='w'?player2.name:player1.name)+' gagne.':chess.in_draw()?'Match nul.':(chess.in_check()?'ÉCHEC — ':'')+'Tour de '+turn;
+  }
+  function tap(square){if(chess.game_over())return;if(onlineMode&&((chess.turn()==='w'?0:1)!==myIndex))return;const piece=chess.get(square);if(selected){let move=chess.move({from:selected,to:square,promotion:'q'});if(move){selected=null;render();if(onlineMode)socket.emit('chess-state',{fen:chess.fen()});return;}}
+    selected=piece&&piece.color===chess.turn()?square:null;render();}
+  window._chessRemoteState=data=>{if(!onlineMode||data.by===myIndex)return;try{chess.load(data.fen);selected=null;render();}catch(e){console.warn(e);}};
+  render();window._chessCleanup=()=>{window._chessRemoteState=null;};
+}
+
 </script>
 </body>
 </html>
